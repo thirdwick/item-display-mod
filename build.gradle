@@ -1,0 +1,69 @@
+import dev.architectury.pack200.java.Pack200Adapter
+
+plugins {
+    id 'java'
+    id 'gg.essential.loom' version '0.10.0.5'
+    id 'com.github.johnrengelman.shadow' version '7.1.2'
+}
+
+group = "com.thirdwick.itemdisplay"
+version = '1.0.0'
+
+sourceCompatibility = JavaVersion.VERSION_1_8
+targetCompatibility = JavaVersion.VERSION_1_8
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://repo.polyfrost.org/releases' }
+}
+
+configurations {
+    shadowImpl
+    implementation.extendsFrom(shadowImpl)
+}
+
+loom {
+    forge {
+        pack200Provider.set(new Pack200Adapter())
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.8.9'
+    mappings 'de.oceanlabs.mcp:mcp_stable:22-1.8.9'
+    forge 'net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9'
+
+    compileOnly 'cc.polyfrost:oneconfig-1.8.9-forge:0.2.2-alpha230'
+    compileOnly 'cc.polyfrost:universalcraft-1.8.9-forge:246'
+    shadowImpl 'cc.polyfrost:oneconfig-wrapper-launchwrapper:1.0.0-beta17'
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveBaseName.set('item-display-mod')
+    manifest {
+        attributes([
+                'FMLCorePluginContainsFMLMod': 'true',
+                'ForceLoadAsMod': 'true',
+                'TweakClass': 'cc.polyfrost.oneconfig.loader.stage0.LaunchWrapperTweaker',
+                'TweakOrder': '0'
+        ])
+    }
+}
+
+tasks.named('shadowJar') {
+    archiveClassifier.set('all-dev')
+    configurations = [project.configurations.shadowImpl]
+}
+
+tasks.named('remapJar') {
+    archiveClassifier.set('all')
+    from(tasks.shadowJar)
+    input.set(tasks.shadowJar.archiveFile)
+}
+
+tasks.assemble.dependsOn(tasks.remapJar)
